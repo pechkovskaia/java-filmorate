@@ -22,8 +22,6 @@ public class UserControllerTest {
 
     @BeforeEach
     void setUp() {
-        // собираем всю цепочку зависимостей вручную,
-        // так как Spring в юнит-тесте не создаёт бины сам
         UserStorage userStorage = new InMemoryUserStorage();
         UserService userService = new UserService(userStorage);
         userController = new UserController(userService);

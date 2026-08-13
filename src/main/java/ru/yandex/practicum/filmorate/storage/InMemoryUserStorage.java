@@ -1,6 +1,7 @@
 package ru.yandex.practicum.filmorate.storage;
 
 import org.springframework.stereotype.Component;
+import ru.yandex.practicum.filmorate.model.FriendshipStatus;
 import ru.yandex.practicum.filmorate.model.User;
 
 import java.util.*;
@@ -40,17 +41,17 @@ public class InMemoryUserStorage implements UserStorage {
 
     @Override
     public void addFriend(int userId, int friendId) {
-        users.get(userId).getFriends().add(friendId);
+        users.get(userId).getFriends().put(friendId, FriendshipStatus.CONFIRMED);
     }
 
     @Override
     public void removeFriend(int userId, int friendId) {
-        users.get(userId).getFriends().remove(Integer.valueOf(friendId));
+        users.get(userId).getFriends().remove(friendId);
     }
 
     @Override
     public List<Integer> getFriends(int userId) {
-        return new ArrayList<>(users.get(userId).getFriends());
+        return new ArrayList<>(users.get(userId).getFriends().keySet());
     }
 
     private int getNextId() {

@@ -2,6 +2,7 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
@@ -22,7 +23,7 @@ public class UserService {
     private final UserStorage userStorage;
 
     @Autowired
-    public UserService(UserStorage userStorage) {
+    public UserService(@Qualifier("userDbStorage") UserStorage userStorage) {
         this.userStorage = userStorage;
     }
 
@@ -73,8 +74,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFoundException("Пользователь с id = " + friendId + " не найден"));
 
         userStorage.addFriend(userId, friendId);
-        userStorage.addFriend(friendId, userId);
-        log.info("Пользователи с id = {} и id = {} теперь друзья", userId, friendId);
+        log.info("Пользователь с id = {} добавил в друзья пользователя с id = {}", userId, friendId);
     }
 
     public void removeFriend(int userId, int friendId) {
@@ -84,8 +84,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFoundException("Пользователь с id = " + friendId + " не найден"));
 
         userStorage.removeFriend(userId, friendId);
-        userStorage.removeFriend(friendId, userId);
-        log.info("Пользователи с id = {} и id = {} больше не друзья", userId, friendId);
+        log.info("Пользователь с id = {} удалил из друзей пользователя с id = {}", userId, friendId);
     }
 
     public List<User> getFriends(int userId) {

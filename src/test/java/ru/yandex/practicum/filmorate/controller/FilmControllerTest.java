@@ -2,6 +2,9 @@ package ru.yandex.practicum.filmorate.controller;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import ru.yandex.practicum.filmorate.dal.GenreDbStorage;
+import ru.yandex.practicum.filmorate.dal.MpaDbStorage;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.service.FilmService;
@@ -22,7 +25,9 @@ class FilmControllerTest {
     void setUp() {
         FilmStorage filmStorage = new InMemoryFilmStorage();
         UserStorage userStorage = new InMemoryUserStorage();
-        FilmService filmService = new FilmService(filmStorage, userStorage);
+        MpaDbStorage mpaDbStorage = Mockito.mock(MpaDbStorage.class);
+        GenreDbStorage genreDbStorage = Mockito.mock(GenreDbStorage.class);
+        FilmService filmService = new FilmService(filmStorage, userStorage, mpaDbStorage, genreDbStorage);
         filmController = new FilmController(filmService);
     }
 
