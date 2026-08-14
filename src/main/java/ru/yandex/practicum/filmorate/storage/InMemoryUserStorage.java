@@ -1,9 +1,11 @@
 package ru.yandex.practicum.filmorate.storage;
 
 import org.springframework.stereotype.Component;
+import ru.yandex.practicum.filmorate.model.FriendshipStatus;
 import ru.yandex.practicum.filmorate.model.User;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Component
 public class InMemoryUserStorage implements UserStorage {
@@ -40,17 +42,30 @@ public class InMemoryUserStorage implements UserStorage {
 
     @Override
     public void addFriend(int userId, int friendId) {
-        users.get(userId).getFriends().add(friendId);
+        users.get(userId).getFriends().put(friendId, FriendshipStatus.CONFIRMED);
     }
 
     @Override
     public void removeFriend(int userId, int friendId) {
-        users.get(userId).getFriends().remove(Integer.valueOf(friendId));
+        users.get(userId).getFriends().remove(friendId);
     }
 
     @Override
-    public List<Integer> getFriends(int userId) {
-        return new ArrayList<>(users.get(userId).getFriends());
+    public List<User> getFriends(int userId) {
+        return users.get(userId).getFriends().keySet().stream()
+                .map(users::get)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<User> getCommonFriends(int userId1, int userId2) {
+        Set<Integer> friends1Ids = users.get(userId1).getFriends().keySet();
+        Set<Integer> friends2Ids = users.get(userId2).getFriends().keySet();
+
+        return friends1Ids.stream()
+                .filter(friends2Ids::contains)
+                .map(users::get)
+                .collect(Collectors.toList());
     }
 
     private int getNextId() {

@@ -2,8 +2,8 @@ package ru.yandex.practicum.filmorate.model;
 
 import lombok.Data;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.time.LocalDate;
 
@@ -14,5 +14,5 @@ public class User {
     private  String login;
     private String name;
     private LocalDate birthday;
-    private final Set<Integer> friends = new HashSet<>();
+    private final Map<Integer, FriendshipStatus> friends = new HashMap<>();
 }
