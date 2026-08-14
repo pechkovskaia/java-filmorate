@@ -10,11 +10,8 @@ import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -34,8 +31,7 @@ public class UserService {
 
     public User findById(int id) {
         log.info("Запрос на получение пользователя с id = {}", id);
-        return userStorage.findById(id)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + id + " не найден"));
+        return getUserOrThrow(id);
     }
 
     public User create(User user) {
@@ -46,8 +42,7 @@ public class UserService {
     }
 
     public User update(User newUser) {
-        userStorage.findById(newUser.getId())
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + newUser.getId() + " не найден"));
+        getUserOrThrow(newUser.getId());
 
         userValidation(newUser);
         User updated = userStorage.update(newUser);
@@ -56,8 +51,7 @@ public class UserService {
     }
 
     public void delete(int id) {
-        userStorage.findById(id)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + id + " не найден"));
+        getUserOrThrow(id);
 
         userStorage.delete(id);
         log.info("Пользователь с id = {} успешно удалён", id);
@@ -68,52 +62,39 @@ public class UserService {
             throw new ValidationException("Пользователь не может добавить самого себя в друзья");
         }
 
-        userStorage.findById(userId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
-        userStorage.findById(friendId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + friendId + " не найден"));
+        getUserOrThrow(userId);
+        getUserOrThrow(friendId);
 
         userStorage.addFriend(userId, friendId);
         log.info("Пользователь с id = {} добавил в друзья пользователя с id = {}", userId, friendId);
     }
 
     public void removeFriend(int userId, int friendId) {
-        userStorage.findById(userId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
-        userStorage.findById(friendId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + friendId + " не найден"));
+        getUserOrThrow(userId);
+        getUserOrThrow(friendId);
 
         userStorage.removeFriend(userId, friendId);
         log.info("Пользователь с id = {} удалил из друзей пользователя с id = {}", userId, friendId);
     }
 
     public List<User> getFriends(int userId) {
-        userStorage.findById(userId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
+        getUserOrThrow(userId);
         log.info("Запрос на получение списка друзей пользователя с id = {}", userId);
 
-        return userStorage.getFriends(userId).stream()
-                .map(id -> userStorage.findById(id)
-                        .orElseThrow(() -> new NotFoundException("Пользователь с id = " + id + " не найден")))
-                .collect(Collectors.toList());
+        return userStorage.getFriends(userId);
     }
 
     public List<User> getCommonFriends(int userId1, int userId2) {
+        getUserOrThrow(userId1);
+        getUserOrThrow(userId2);
         log.info("Запрос на получение общих друзей пользователей с id = {} и id = {}", userId1, userId2);
 
-        Set<Integer> friends1 = Set.copyOf(userStorage.getFriends(userId1));
-        List<Integer> friends2 = userStorage.getFriends(userId2);
+        return userStorage.getCommonFriends(userId1, userId2);
+    }
 
-        List<Integer> commonIds = friends2.stream()
-                .filter(friends1::contains)
-                .collect(Collectors.toList());
-
-        List<User> commonUsers = new ArrayList<>();
-        for (Integer id : commonIds) {
-            commonUsers.add(userStorage.findById(id)
-                    .orElseThrow(() -> new NotFoundException("Пользователь с id = " + id + " не найден")));
-        }
-        return commonUsers;
+    private User getUserOrThrow(int userId) {
+        return userStorage.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
     }
 
     private void userValidation(User user) {

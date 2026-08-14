@@ -77,9 +77,23 @@ public class UserDbStorage implements UserStorage {
     }
 
     @Override
-    public List<Integer> getFriends(int userId) {
-        String sql = "SELECT friend_id FROM friendship WHERE user_id = ?";
-        return jdbcTemplate.queryForList(sql, Integer.class, userId);
+    public List<User> getFriends(int userId) {
+        String sql = """
+                SELECT u.* FROM users u
+                JOIN friendship f ON u.user_id = f.friend_id
+                WHERE f.user_id = ?
+                """;
+        return jdbcTemplate.query(sql, this::mapRowToUser, userId);
+    }
+
+    @Override
+    public List<User> getCommonFriends(int userId1, int userId2) {
+        String sql = """
+                SELECT u.* FROM users u
+                JOIN friendship f1 ON u.user_id = f1.friend_id AND f1.user_id = ?
+                JOIN friendship f2 ON u.user_id = f2.friend_id AND f2.user_id = ?
+                """;
+        return jdbcTemplate.query(sql, this::mapRowToUser, userId1, userId2);
     }
 
     private User mapRowToUser(ResultSet rs, int rowNum) throws SQLException {

@@ -21,6 +21,7 @@ public interface UserStorage {
 
     void removeFriend(int userId, int friendId);
 
-    List<Integer> getFriends(int userId);
-}
+    List<User> getFriends(int userId);
 
+    List<User> getCommonFriends(int userId1, int userId2);
+}

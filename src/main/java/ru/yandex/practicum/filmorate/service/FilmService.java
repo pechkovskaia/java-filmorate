@@ -4,18 +4,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.filmorate.dal.GenreDbStorage;
-import ru.yandex.practicum.filmorate.dal.MpaDbStorage;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
+import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.FilmStorage;
+import ru.yandex.practicum.filmorate.storage.GenreStorage;
+import ru.yandex.practicum.filmorate.storage.MpaStorage;
 import ru.yandex.practicum.filmorate.storage.UserStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -23,18 +25,18 @@ public class FilmService {
 
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
-    private final MpaDbStorage mpaDbStorage;
-    private final GenreDbStorage genreDbStorage;
+    private final MpaStorage mpaStorage;
+    private final GenreStorage genreStorage;
 
     @Autowired
     public FilmService(@Qualifier("filmDbStorage") FilmStorage filmStorage,
                        @Qualifier("userDbStorage") UserStorage userStorage,
-                       MpaDbStorage mpaDbStorage,
-                       GenreDbStorage genreDbStorage) {
+                       MpaStorage mpaStorage,
+                       GenreStorage genreStorage) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
-        this.mpaDbStorage = mpaDbStorage;
-        this.genreDbStorage = genreDbStorage;
+        this.mpaStorage = mpaStorage;
+        this.genreStorage = genreStorage;
     }
 
     public Collection<Film> findAll() {
@@ -44,8 +46,7 @@ public class FilmService {
 
     public Film findById(int id) {
         log.info("Запрос на получение фильма с id = {}", id);
-        return filmStorage.findById(id)
-                .orElseThrow(() -> new NotFoundException("Фильм с id = " + id + " не найден"));
+        return getFilmOrThrow(id);
     }
 
     public Film create(Film film) {
@@ -56,8 +57,7 @@ public class FilmService {
     }
 
     public Film update(Film newFilm) {
-        filmStorage.findById(newFilm.getId())
-                .orElseThrow(() -> new NotFoundException("Фильм с id = " + newFilm.getId() + "не найден"));
+        getFilmOrThrow(newFilm.getId());
 
         filmValidation(newFilm);
         Film updated = filmStorage.update(newFilm);
@@ -66,27 +66,22 @@ public class FilmService {
     }
 
     public void delete(int id) {
-        filmStorage.findById(id)
-                .orElseThrow(() -> new NotFoundException("Фильм с id = " + id + " не найден"));
+        getFilmOrThrow(id);
 
         filmStorage.delete(id);
         log.info("Фильм с id = {} успешно удалён", id);
     }
 
     public void addLike(int filmId, int userId) {
-        filmStorage.findById(filmId)
-                .orElseThrow(() -> new NotFoundException("Фильм с id = " + filmId + " не найден"));
-        userStorage.findById(userId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
+        getFilmOrThrow(filmId);
+        getUserOrThrow(userId);
         filmStorage.addLike(filmId, userId);
         log.info("Пользователь с id = {} поставил лайк фильму с id = {}", userId, filmId);
     }
 
     public void removeLike(int filmId, int userId) {
-        filmStorage.findById(filmId)
-                .orElseThrow(() -> new NotFoundException("Фильм с id = " + filmId + " не найден"));
-        userStorage.findById(userId)
-                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
+        getFilmOrThrow(filmId);
+        getUserOrThrow(userId);
         filmStorage.removeLike(filmId, userId);
         log.info("Пользователь с id = {} удалил лайк с фильма с id = {}", userId, filmId);
     }
@@ -98,6 +93,16 @@ public class FilmService {
         }
         log.info("Запрос на получение {} самых популярных фильмов", count);
         return filmStorage.getPopularFilms(count);
+    }
+
+    private Film getFilmOrThrow(int filmId) {
+        return filmStorage.findById(filmId)
+                .orElseThrow(() -> new NotFoundException("Фильм с id = " + filmId + " не найден"));
+    }
+
+    private User getUserOrThrow(int userId) {
+        return userStorage.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Пользователь с id = " + userId + " не найден"));
     }
 
     private void filmValidation(Film film) {
@@ -121,14 +126,22 @@ public class FilmService {
             log.warn("Продолжительность фильма должна быть положительным числом");
             throw new ValidationException("Продолжительность фильма должна быть положительным числом");
         }
-        if (film.getMpa() != null) {
-            mpaDbStorage.findById(film.getMpa().getId())
-                    .orElseThrow(() -> new NotFoundException("Рейтинг с id = " + film.getMpa().getId() + " не найден"));
+        if (film.getMpa() == null) {
+            log.warn("Рейтинг фильма не может быть пустым");
+            throw new NotFoundException("Рейтинг фильма должен быть указан");
         }
-        if (film.getGenres() != null) {
-            for (Genre genre : film.getGenres()) {
-                genreDbStorage.findById(genre.getId())
-                        .orElseThrow(() -> new NotFoundException("Жанр с id = " + genre.getId() + " не найден"));
+        mpaStorage.findById(film.getMpa().getId())
+                .orElseThrow(() -> new NotFoundException("Рейтинг с id = " + film.getMpa().getId() + " не найден"));
+
+        if (film.getGenres() != null && !film.getGenres().isEmpty()) {
+            List<Integer> genreIds = film.getGenres().stream()
+                    .map(Genre::getId)
+                    .distinct()
+                    .collect(Collectors.toList());
+            List<Genre> foundGenres = genreStorage.findAllByIds(genreIds);
+            if (foundGenres.size() < genreIds.size()) {
+                log.warn("Один или несколько переданных жанров не найдены");
+                throw new NotFoundException("Один или несколько жанров не найдены");
             }
         }
     }

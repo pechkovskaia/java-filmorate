@@ -117,9 +117,8 @@ class FilmorateApplicationTests {
         User user2 = userStorage.create(makeUser("test7@test.com", "login7"));
 
         userStorage.addFriend(user1.getId(), user2.getId());
-        List<Integer> friends = userStorage.getFriends(user1.getId());
-
-        assertThat(friends).containsExactly(user2.getId());
+        List<User> friends = userStorage.getFriends(user1.getId());
+        assertThat(friends).extracting(User::getId).containsExactly(user2.getId());
     }
 
     @Test
@@ -129,8 +128,7 @@ class FilmorateApplicationTests {
         userStorage.addFriend(user1.getId(), user2.getId());
 
         userStorage.removeFriend(user1.getId(), user2.getId());
-        List<Integer> friends = userStorage.getFriends(user1.getId());
-
+        List<User> friends = userStorage.getFriends(user1.getId());
         assertThat(friends).isEmpty();
     }
 
